@@ -1,4 +1,4 @@
-import { defineConfig, env } from "prisma/config";
+import { defineConfig } from "prisma/config";
 
 // Prisma 7 no longer loads .env on its own.
 try {
@@ -10,5 +10,9 @@ try {
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: { path: "prisma/migrations" },
-  datasource: { url: env("DATABASE_URL") },
+  // Read the URL directly instead of with prisma's env(), which throws when the
+  // variable is missing. `prisma generate` (run on every npm install, e.g. on a
+  // frontend-only Vercel build) needs no database; migrate commands still fail
+  // with a clear error if DATABASE_URL is unset.
+  datasource: { url: process.env.DATABASE_URL },
 });
