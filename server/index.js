@@ -31,7 +31,8 @@ app.use("/api/reminders", requireAuth, reminderRoutes);
 app.use("/api", (req, res) => res.status(404).json({ error: "Not found" }));
 app.use(errorHandler);
 
-const port = Number(process.env.API_PORT || 4000);
+// Hosts like Render and Railway assign the port through PORT.
+const port = Number(process.env.PORT || process.env.API_PORT || 4000);
 const server = app.listen(port, () => {
   console.log(`[api] listening on http://localhost:${port}`);
 });
