@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Budget Tracker
 
-## Getting Started
+A personal budgeting app: set a monthly budget for each spending category, log expenses, and get reminded before bills are due.
 
-First, run the development server:
+- **Frontend:** Next.js 16 (App Router), React 19, Tailwind CSS 4 + daisyUI, Recharts
+- **API:** Express 5 (`server/`)
+- **Database:** PostgreSQL via Prisma 7
+- **Auth:** email + password (bcrypt), session in an httpOnly JWT cookie
+
+## Features
+
+- Monthly budgets per category, with spending computed from your expenses for any month
+- Expense log with search, category filter and pagination
+- Bill reminders (one-time, weekly, monthly, yearly). **Mark paid** records the expense and moves a repeating reminder to its next due date
+- Dashboard with totals, over-budget warnings and charts
+- **Demo account:** one click creates a private sandbox with three months of sample data. It is deleted on logout or after 24 hours
+- Account settings: change password, delete account
+
+## Getting started
+
+Requires Node.js 20.19+ and a PostgreSQL database.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env   # then fill in DATABASE_URL and JWT_SECRET
+npm install            # also runs `prisma generate`
+npm run db:deploy      # apply migrations
+npm run dev            # Next.js on :3000, API on :4000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Runs the Next.js dev server and the API (with `--watch`) together |
+| `npm run build` | Generates the Prisma client and builds the Next.js app |
+| `npm start` | Runs the built Next.js app and the API together |
+| `npm test` | Unit tests for the API's date logic and validation |
+| `npm run db:migrate` | Create and apply a new migration after editing `prisma/schema.prisma` |
+| `npm run db:deploy` | Apply pending migrations (production) |
 
-## Learn More
+## How it fits together
 
-To learn more about Next.js, take a look at the following resources:
+The browser only talks to the Next.js app. Next.js rewrites `/api/*` to the Express server (`API_URL`, default `http://localhost:4000`), so the session cookie is first-party and no CORS setup is needed. `proxy.js` sends visitors without a session cookie away from `/dashboard` before anything renders. The API checks the session on every request.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+app/            Next.js pages (landing, login, signup, onboarding, dashboard/*)
+Components/     UI components and modals
+lib/            Client helpers (API client, formatting, constants)
+server/         Express API: routes/, lib/ (sessions, validation, demo data), test/
+prisma/         Schema and migrations
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deploying
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Run the API anywhere Node runs (Render, Railway, Fly.io, a VPS) with `DATABASE_URL`, `JWT_SECRET` and `NODE_ENV=production`, plus `TRUST_PROXY` if it sits behind a load balancer. Run `npm run db:deploy` once per release. Deploy the Next.js app (for example on Vercel) with `API_URL` pointing at the API.
