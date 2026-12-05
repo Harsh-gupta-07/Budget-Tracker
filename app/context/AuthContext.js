@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api, setUnauthorizedHandler } from "@/lib/api";
+import { useBackend } from "./BackendContext";
 
 const AuthContext = createContext(null);
 
@@ -28,11 +29,17 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  // Check the session only once the server is awake; until then `loading`
+  // stays true, so a sleeping server never looks like "signed out".
+  const { ready } = useBackend();
   useEffect(() => {
-    refresh();
+    if (ready) refresh();
+  }, [ready, refresh]);
+
+  useEffect(() => {
     setUnauthorizedHandler(() => setUser(null));
     return () => setUnauthorizedHandler(null);
-  }, [refresh]);
+  }, []);
 
   const login = useCallback(async (email, password) => {
     const { user } = await api.post("/auth/login", { email, password });

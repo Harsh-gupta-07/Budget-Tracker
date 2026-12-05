@@ -1,6 +1,7 @@
 import { Poppins } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { AuthProvider } from "./context/AuthContext";
+import { BackendProvider } from "./context/BackendContext";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -27,7 +28,9 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" data-theme="dark">
       <body className={`${poppins.variable} font-sans antialiased`}>
-        <AuthProvider>{children}</AuthProvider>
+        <BackendProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </BackendProvider>
         <Analytics />
       </body>
     </html>

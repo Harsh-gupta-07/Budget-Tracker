@@ -8,6 +8,7 @@ import DemoButton from "@/Components/DemoButton";
 import FormField from "@/Components/ui/FormField";
 import PasswordInput from "@/Components/ui/PasswordInput";
 import Spinner from "@/Components/ui/Spinner";
+import BackendGate from "@/Components/BackendGate";
 import { isValidEmail } from "@/lib/constants";
 
 // Only follow same-site paths after login (never an absolute URL).
@@ -91,8 +92,10 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<Spinner fullScreen />}>
-      <LoginForm />
-    </Suspense>
+    <BackendGate>
+      <Suspense fallback={<Spinner fullScreen />}>
+        <LoginForm />
+      </Suspense>
+    </BackendGate>
   );
 }
