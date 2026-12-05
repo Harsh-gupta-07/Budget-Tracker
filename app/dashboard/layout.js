@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { BudgetProvider, useBudget } from "../context/BudgetContext";
 import LayoutWrapper from "@/Components/LayoutWrapper";
 import Spinner from "@/Components/ui/Spinner";
+import BackendGate from "@/Components/BackendGate";
 
 function BudgetGate({ children }) {
   const { loading, error, refresh } = useBudget();
@@ -31,6 +32,14 @@ function BudgetGate({ children }) {
 // One auth guard for every dashboard page. It waits for the session check to
 // finish, so a page refresh no longer bounces signed-in users to /login.
 export default function DashboardLayout({ children }) {
+  return (
+    <BackendGate>
+      <DashboardShell>{children}</DashboardShell>
+    </BackendGate>
+  );
+}
+
+function DashboardShell({ children }) {
   const { user, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();

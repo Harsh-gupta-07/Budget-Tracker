@@ -8,9 +8,18 @@ import DemoButton from "@/Components/DemoButton";
 import FormField from "@/Components/ui/FormField";
 import PasswordInput from "@/Components/ui/PasswordInput";
 import Spinner from "@/Components/ui/Spinner";
+import BackendGate from "@/Components/BackendGate";
 import { isValidEmail, PASSWORD_RULES } from "@/lib/constants";
 
 export default function SignupPage() {
+  return (
+    <BackendGate>
+      <SignupForm />
+    </BackendGate>
+  );
+}
+
+function SignupForm() {
   const { user, loading, signup } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");

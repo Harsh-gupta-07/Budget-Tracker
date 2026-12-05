@@ -8,11 +8,20 @@ import Info from "@/Components/Info";
 import Setup, { STARTER_CATEGORIES, validateSetup } from "@/Components/Setup";
 import Final from "@/Components/Final";
 import Spinner from "@/Components/ui/Spinner";
+import BackendGate from "@/Components/BackendGate";
 import { api } from "@/lib/api";
 
 const STEPS = ["How it works", "Budget", "Done"];
 
 export default function OnboardingPage() {
+  return (
+    <BackendGate>
+      <Onboarding />
+    </BackendGate>
+  );
+}
+
+function Onboarding() {
   const { user, loading, markOnboarded } = useAuth();
   const router = useRouter();
   const [step, setStep] = useState(0);
