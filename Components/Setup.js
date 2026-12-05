@@ -1,156 +1,132 @@
 "use client";
-import Image from "next/image";
-import React, { useEffect, useState, useMemo, useCallback } from "react";
+import { useState } from "react";
+import CategoryIcon from "./ui/CategoryIcon";
+import IconPicker from "./ui/IconPicker";
+import { TrashIcon, PlusIcon } from "./ui/Icons";
+import { MAX_AMOUNT } from "@/lib/constants";
+import { formatMoney } from "@/lib/format";
 
-const INITIAL_CATEGORIES = [
-  { category: "Personal", icon: "basket", budget: 0, spent: 0,id:0 },
-  { category: "Utilities", icon: "bulb", budget: 0, spent: 0,id:1 },
-  { category: "Transportation", icon: "car", budget: 0, spent: 0,id:2 },
-  { category: "DiningOut", icon: "fork-knife", budget: 0, spent: 0,id:3 },
-  { category: "Entertainment", icon: "play", budget: 0, spent: 0,id:4 },
-  { category: "Shopping", icon: "bag", budget: 0, spent: 0,id:5 },
+export const STARTER_CATEGORIES = [
+  { name: "Groceries", icon: "basket", budget: "" },
+  { name: "Utilities", icon: "bulb", budget: "" },
+  { name: "Transportation", icon: "car", budget: "" },
+  { name: "Dining Out", icon: "fork-knife", budget: "" },
+  { name: "Entertainment", icon: "play", budget: "" },
+  { name: "Shopping", icon: "bag", budget: "" },
 ];
 
-const MIN_CATEGORIES = 2;
+export function validateSetup(rows) {
+  if (rows.length === 0) return "Add at least one category.";
+  const names = new Set();
+  for (const r of rows) {
+    const name = r.name.trim();
+    if (name.length < 2) return "Every category needs a name of at least 2 characters.";
+    if (names.has(name.toLowerCase())) return `"${name}" appears twice. Category names must be unique.`;
+    names.add(name.toLowerCase());
+    const n = Number(r.budget);
+    if (r.budget === "" || !Number.isFinite(n) || n <= 0 || n > MAX_AMOUNT)
+      return `Set a budget above 0, up to ₹${MAX_AMOUNT.toLocaleString("en-IN")}, for ${name}.`;
+  }
+  return null;
+}
 
-const Setup = ({ setDone, category, setCategory }) => {
-  const [categories, setCategories] = useState(INITIAL_CATEGORIES);
-  const [budgets, setBudgets] = useState(
-    new Array(INITIAL_CATEGORIES.length).fill(0)
-  );
-  const [error, setError] = useState("");
+export default function Setup({ rows, setRows, error }) {
+  const [newName, setNewName] = useState("");
+  const [newIcon, setNewIcon] = useState("dots");
+  const [showAdd, setShowAdd] = useState(false);
 
-  const totalBudget = useMemo(
-    () => budgets.reduce((sum, budget) => sum + (parseInt(budget) || 0), 0),
-    [budgets]
-  );
-
-  useEffect(() => {
-    const hasInvalidBudget = budgets.some(
-      (budget) => !budget || isNaN(parseInt(budget))
-    );
-
-    if (hasInvalidBudget && category.length !== 0) {
-      setError(
-        "One or more Categories have a budget of Zero or an Invalid Number."
-      );
-      setDone(false);
-      return;
-    }
-
-    const updatedCategories = categories.map((cat, index) => ({
-      ...cat,
-      budget: parseInt(budgets[index]) || 0,
-    }));
-
-    setCategory(updatedCategories);
-    setError(null);
-    setDone(true);
-  }, [budgets, categories, setCategory, setDone, category.length]);
-
-  const handleDelete = useCallback(
-    (index) => {
-      if (categories.length <= MIN_CATEGORIES) {
-        setError("You need at least two Categories.");
-        return;
-      }
-
-      setCategories((prev) => prev.filter((_, i) => i !== index));
-      setBudgets((prev) => prev.filter((_, i) => i !== index));
-      setError(null);
-    },
-    [categories.length]
-  );
-
-  const handleBudgetUpdate = useCallback((index, value) => {
-    if (value<1 || value>1000000){
-      return
-    }
-    setBudgets((prev) =>
-      prev.map((budget, i) => (i === index ? parseInt(value) || 0 : budget))
-    );
-  }, []);
+  const total = rows.reduce((s, r) => s + (Number(r.budget) || 0), 0);
+  const update = (i, patch) => setRows((prev) => prev.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const remove = (i) => setRows((prev) => prev.filter((_, j) => j !== i));
+  const add = () => {
+    if (newName.trim().length < 2) return;
+    setRows((prev) => [...prev, { name: newName.trim(), icon: newIcon, budget: "" }]);
+    setNewName("");
+    setShowAdd(false);
+  };
 
   return (
-    <>
-      <div className="flex flex-col space-y-1.5 p-6 text-center">
-        <h1 className="font-semibold tracking-tight text-2xl text-white">
-          Set Your Budget
-        </h1>
-        <p className="text-sm text-gray-400">Configure your monthly budget</p>
+    <div>
+      <div className="mb-6 text-center">
+        <h2 className="text-2xl font-semibold">Set your monthly budget</h2>
+        <p className="mt-1 text-sm text-muted">Give each category a monthly limit. Remove the ones you don&apos;t need, or add your own.</p>
       </div>
 
-      <div className="w-full flex justify-center mb-6">
-        <div className="w-full max-w-sm space-y-3">
-          <div className="space-y-1 text-left">
-            <label className="text-sm font-medium text-gray-300">
-              Total Monthly Budget ($)
-            </label>
-            <input
-              type="number"
-              min="0"
-              step="10"
-              disabled
-              value={totalBudget}
-              className="disabled:opacity-35 disabled:cursor-not-allowed w-full h-10 rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
-            <p className="text-xs text-gray-500">
-              Your Total budget is sum of all your Category Budget.
-            </p>
-          </div>
-        </div>
+      <div className="mb-5 flex items-center justify-between rounded-lg border border-line bg-surface px-4 py-3">
+        <span className="text-sm text-muted">Total monthly budget</span>
+        <span className="font-mono text-lg font-semibold tabular-nums">{formatMoney(total)}</span>
       </div>
 
       {error && (
-        <p className="text-sm px-8 text-red-600 py-1">{error}</p>
+        <p className="mb-4 rounded-lg border border-red-500/40 bg-red-950/40 px-3 py-2 text-sm text-red-300" role="alert">
+          {error}
+        </p>
       )}
 
-      <div className="w-full px-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6 pb-12">
-        {categories.map((cat, index) => (
-          <div
-            key={cat.category}
-            className="p-5 rounded-xl border border-gray-700 bg-gradient-to-br from-gray-800 to-gray-900 shadow-sm hover:shadow-lg transition-shadow duration-300"
-          >
-            <div className="flex flex-col gap-4">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex gap-2">
-                  <Image
-                    src={`/${cat.icon}.svg`}
-                    alt={`${cat.category} icon`}
-                    width={28}
-                    height={28}
-                  />
-                  <h4 className="text-lg font-regular text-gray-200">
-                    {cat.category}
-                  </h4>
-                </div>
-                <button
-                  onClick={() => handleDelete(index)}
-                  disabled={categories.length <= MIN_CATEGORIES}
-                  className="disabled:opacity-35 disabled:cursor-not-allowed w-8 h-8 text-gray-400 hover:bg-black cursor-pointer flex justify-around items-center rounded-lg"
-                >
-                  <Image
-                    src="/delete.svg"
-                    alt="delete"
-                    width={20}
-                    height={20}
-                  />
-                </button>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        {rows.map((row, i) => (
+          <div key={i} className="tile flex items-center gap-3 p-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-raised">
+              <CategoryIcon icon={row.icon} size={20} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <label htmlFor={`budget-${i}`} className="block truncate text-sm font-medium">
+                {row.name}
+              </label>
+              <div className="relative mt-1">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-zinc-500">₹</span>
+                <input
+                  id={`budget-${i}`}
+                  type="number"
+                  inputMode="decimal"
+                  min="1"
+                  step="0.01"
+                  placeholder="5000"
+                  className="field py-1.5 pl-7"
+                  value={row.budget}
+                  onChange={(e) => update(i, { budget: e.target.value })}
+                />
               </div>
-
-              <input
-                type="number"
-                value={budgets[index] || ""}
-                placeholder="Max &#8377;1000000"
-                className="w-full rounded-md bg-gray-700 text-white px-4 py-2 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                onChange={(e) => handleBudgetUpdate(index, e.target.value)}
-              />
             </div>
+            <button
+              type="button"
+              onClick={() => remove(i)}
+              disabled={rows.length <= 1}
+              className="btn btn-ghost btn-sm btn-square text-red-400 disabled:bg-transparent"
+              aria-label={`Remove ${row.name}`}
+            >
+              <TrashIcon />
+            </button>
           </div>
         ))}
       </div>
-    </>
-  );
-};
 
-export default React.memo(Setup);
+      {showAdd ? (
+        <div className="tile mt-4 space-y-3 p-4">
+          <input
+            className="field"
+            placeholder="Category name, e.g. Rent"
+            maxLength={30}
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), add())}
+            autoFocus
+          />
+          <IconPicker value={newIcon} onChange={setNewIcon} />
+          <div className="flex justify-end gap-2">
+            <button type="button" className="btn-quiet" onClick={() => setShowAdd(false)}>
+              Cancel
+            </button>
+            <button type="button" className="btn-accent-solid" onClick={add} disabled={newName.trim().length < 2}>
+              Add category
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="mt-4 flex items-center gap-1 text-sm text-accent hover:underline" onClick={() => setShowAdd(true)}>
+          <PlusIcon width={16} height={16} /> Add a custom category
+        </button>
+      )}
+    </div>
+  );
+}

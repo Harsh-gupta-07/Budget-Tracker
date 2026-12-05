@@ -1,38 +1,16 @@
-import React from "react";
-
-const Final = () => {
+export default function Final() {
   return (
-    <>
-      <div className="flex flex-col space-y-1.5 p-6 text-center">
-        <div className="font-semibold text-2xl">You're All Set!</div>
-        <div className="text-sm text-gray-400">
-          Start your journey to better financial management
-        </div>
+    <div className="py-6 text-center">
+      <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-accent/15">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#459df5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M21.801 10A10 10 0 1 1 17 3.335" />
+          <path d="m9 11 3 3L22 4" />
+        </svg>
       </div>
-      <div className="flex justify-center mb-8">
-        <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center">
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-10 w-10 text-primary"
-          >
-            <path d="M21.801 10A10 10 0 1 1 17 3.335"></path>
-            <path d="m9 11 3 3L22 4"></path>
-          </svg>
-        </div>
-      </div>
-      <p className="text-gray-400 mb-5 text-center max-w-md mx-auto">
-        You're ready to take control of your finances with BudgetTracker. Start
-        by creating your first budget category and adding your expenses.
+      <h2 className="text-2xl font-semibold">You&apos;re all set</h2>
+      <p className="mx-auto mt-2 max-w-md text-muted">
+        Your budget is ready. Log your first expense from the dashboard, and add reminders for the bills you pay every month.
       </p>
-    </>
+    </div>
   );
-};
-
-export default Final;
+}

@@ -1,227 +1,83 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { auth } from "../firebase";
-import { db } from "../firebase";
-import { doc, setDoc, getDoc } from "firebase/firestore";
-import { sendPasswordResetEmail } from "firebase/auth";
-import {
-  signInWithEmailAndPassword,
-  signOut,
-  createUserWithEmailAndPassword,
-  onAuthStateChanged,
-} from "firebase/auth";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { api, setUnauthorizedHandler } from "@/lib/api";
 
-const AuthContext = createContext({});
+const AuthContext = createContext(null);
 
 export function useAuth() {
-  return useContext(AuthContext);
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");
+  return ctx;
 }
 
 export function AuthProvider({ children }) {
-  const router = useRouter();
-
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [month, setMonth] = useState(() => {
-    const today = new Date();
-    const currentMonth = today.getMonth() + 1;
-    const currentYear = today.getFullYear();
-    return `${currentMonth}-${currentYear}`;
-  });
 
-  useEffect(() => {
-    async function temp() {
-      const saved = localStorage.getItem("currUser");
-      if (saved == null) return;
-
-      const userData = JSON.parse(saved);
-
-      if (userData.currMonth !== month) {
-        const updatedPrev = {
-          ...(userData.prev || {}),
-          [userData.currMonth]: userData.details,
-        };
-
-        const updatedDetails = {
-          ...userData.details,
-          transactions: [],
-          categories: userData.details.categories.map((cat) => ({
-            ...cat,
-            spent: 0,
-          })),
-        };
-
-        const updatedUser = {
-          ...userData,
-          currMonth: month,
-          prev: updatedPrev,
-          details: updatedDetails,
-        };
-
-        try {
-          const userRef = doc(db, "users", user.uid);
-          await setDoc(userRef, updatedUser, { merge: true });
-
-          localStorage.setItem("currUser", JSON.stringify(updatedUser));
-        } catch (err) {
-          setError(err.message);
-          console.error(err.message);
-        }
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-      setUser(firebaseUser);
+  const refresh = useCallback(async () => {
+    try {
+      const { user } = await api.get("/auth/me");
+      setUser(user ?? null);
+      return user ?? null;
+    } catch {
+      setUser(null);
+      return null;
+    } finally {
       setLoading(false);
-    });
-    return () => unsubscribe();
+    }
   }, []);
 
-  const login = async (email, password) => {
-    setError(null);
+  useEffect(() => {
+    refresh();
+    setUnauthorizedHandler(() => setUser(null));
+    return () => setUnauthorizedHandler(null);
+  }, [refresh]);
+
+  const login = useCallback(async (email, password) => {
+    const { user } = await api.post("/auth/login", { email, password });
+    setUser(user);
+    return user;
+  }, []);
+
+  const signup = useCallback(async (email, password) => {
+    const { user } = await api.post("/auth/signup", { email, password });
+    setUser(user);
+    return user;
+  }, []);
+
+  const startDemo = useCallback(async () => {
+    const { user } = await api.post("/auth/demo");
+    setUser(user);
+    return user;
+  }, []);
+
+  // A full page load (rather than clearing state and routing) means no page
+  // guard can redirect first, and nothing from the old session stays in memory.
+  const logout = useCallback(async (redirectTo = "/login") => {
     try {
-      const userCredential = await signInWithEmailAndPassword(
-        auth,
-        email,
-        password
-      );
-      const userRef = doc(db, "users", userCredential.user.uid);
-      const userSnap = await getDoc(userRef);
-
-      if (userSnap.exists()) {
-        const userData = userSnap.data();
-        console.log(userData);
-
-        localStorage.setItem("currUser", JSON.stringify(userData));
-        router.push("/dashboard");
-      }
-    } catch (err) {
-      setError(err.message);
-      console.error(err.message);
-      // throw err;
+      await api.post("/auth/logout");
+    } finally {
+      window.location.assign(redirectTo);
     }
-  };
+  }, []);
 
-  const logout = async () => {
-    setError(null);
-    try {
-      await signOut(auth);
-      localStorage.removeItem("currUser");
-      router.push("/login");
-    } catch (err) {
-      setError(err.message);
-      console.error(err.message);
-    }
-  };
+  const markOnboarded = useCallback(() => setUser((u) => (u ? { ...u, onboarded: true } : u)), []);
 
-  const createUser = async (email, password) => {
-    setError(null);
-    try {
-      const userCredential = await createUserWithEmailAndPassword(
-        auth,
-        email,
-        password
-      );
+  const changePassword = useCallback(
+    (currentPassword, newPassword) => api.patch("/auth/password", { currentPassword, newPassword }),
+    [],
+  );
 
-      await setDoc(doc(db, "users", userCredential.user.uid), {
-        uid: userCredential.user.uid,
-        email: userCredential.user.email,
-        currMonth: month,
-        details: { categories: [], transactions: [], reminders: [] },
-        prev: [],
-      });
-    } catch (err) {
-      setError(err.message);
-      throw err;
-    }
-  };
+  const deleteAccount = useCallback(async () => {
+    await api.del("/auth/account");
+    window.location.assign("/");
+  }, []);
 
-  const setIntialData = async (categories) => {
-    if (!user) {
-      setError("No authenticated user.");
-      return;
-    }
-    // console.log(categories);
-
-    const userData = {
-      uid: user.uid,
-      email: user.email,
-      currMonth: month,
-      details: {
-        categories: categories,
-        transactions: [],
-        reminders: [],
-      },
-      prev: [],
-    };
-
-    try {
-      const userRef = doc(db, "users", user.uid);
-      await setDoc(userRef, userData, { merge: true });
-      localStorage.setItem("currUser", JSON.stringify(userData));
-    } catch (err) {
-      setError(err.message);
-      console.error(err.message);
-    }
-  };
-
-  const updateCurrUser = async (details) => {
-    // console.log(details);
-
-    setError(null);
-    if (!user) {
-      setError("No authenticated user.");
-      router.push("/login");
-      return;
-    }
-    const userData = {
-      uid: user.uid,
-      email: user.email,
-      details: details,
-    };
-
-    try {
-      const userRef = doc(db, "users", user.uid);
-      await setDoc(userRef, userData, { merge: true });
-      localStorage.setItem("currUser", JSON.stringify(userData));
-    } catch (err) {
-      setError(err.message);
-      console.error(err.message);
-    }
-  };
-
-  const isLoggedIn = () => !!user;
-
-  const sendResetEmail = async (email) => {
-    setError(null);
-    const cleanedEmail = email.trim().toLowerCase();
-    
-    try {
-      await sendPasswordResetEmail(auth, cleanedEmail);
-      console.log("✅ Password reset email sent successfully to:", cleanedEmail);
-      setError("Password reset email sent! Check your inbox and spam folder.");
-    } catch (err) {
-      
-      setError(err.message);
-    }
-  };
-  const value = {
-    user,
-    loading,
-    error,
-    login,
-    logout,
-    isLoggedIn,
-    createUser,
-    updateCurrUser,
-    setIntialData,
-    sendResetEmail,
-  };
+  const value = useMemo(
+    () => ({ user, loading, refresh, login, signup, startDemo, logout, markOnboarded, changePassword, deleteAccount }),
+    [user, loading, refresh, login, signup, startDemo, logout, markOnboarded, changePassword, deleteAccount],
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

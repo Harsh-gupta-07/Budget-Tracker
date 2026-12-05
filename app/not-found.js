@@ -1,14 +1,16 @@
-import React from 'react';
-import GlitchText from '../utils/GlitchText';
-import SplashCursor from '../utils/SplashCursor';
+import Link from "next/link";
+import GlitchText from "@/utils/GlitchText";
 
-const not_found = () => {
+export const metadata = { title: "Page not found" };
+
+export default function NotFound() {
   return (
-    <div className="flex items-center justify-center min-h-screen">
-    <GlitchText>PAGE NOT FOUND</GlitchText>
-    <SplashCursor/>
+    <div className="flex min-h-screen flex-col items-center justify-center gap-8 bg-black px-4 text-center">
+      <GlitchText>404</GlitchText>
+      <p className="text-zinc-400">This page doesn&apos;t exist.</p>
+      <Link href="/" className="btn-accent-solid">
+        Back to home
+      </Link>
     </div>
-  )
-};
-
-export default not_found;
+  );
+}

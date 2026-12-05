@@ -1,81 +1,75 @@
-import React from "react";
-import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from "recharts";
+"use client";
+import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { useBudget } from "@/app/context/BudgetContext";
+import { formatMoney } from "@/lib/format";
 
-const COLORS = ["#0088FE", "#FF8042", "#00C49F", "#FFBB28", "#A83279", "#D38312", "#8884d8", "#82ca9d", "#ffc658", "#ff7300"];
+const COLORS = ["#459df5", "#f59e0b", "#10b981", "#ef4444", "#a855f7", "#ec4899", "#14b8a6", "#f97316", "#84cc16", "#6366f1"];
 
-const PieCharts = () => {
+const tooltipProps = {
+  formatter: (v) => formatMoney(v),
+  contentStyle: { background: "#1c1e1f", border: "1px solid #2f3336", borderRadius: 8 },
+  itemStyle: { color: "#ededed" },
+};
+
+function ChartCard({ title, children }) {
+  return (
+    <div className="tile flex flex-col p-5">
+      <h2 className="mb-2 text-sm font-semibold text-zinc-300">{title}</h2>
+      <div className="h-72 w-full">{children}</div>
+    </div>
+  );
+}
+
+function Empty() {
+  return <div className="flex h-full items-center justify-center text-sm text-zinc-500">No spending this month yet</div>;
+}
+
+export default function PieCharts() {
   const { categories } = useBudget();
+  const totalBudget = categories.reduce((s, c) => s + c.budget, 0);
+  const totalSpent = categories.reduce((s, c) => s + c.spent, 0);
 
-  const totalBudget = categories.reduce((sum, cat) => sum + (Number(cat.budget) || 0), 0);
-  const totalSpent = categories.reduce((sum, cat) => sum + (Number(cat.spent) || 0), 0);
-
-  const budgetVsExpenseData = [
+  const budgetData = [
     { name: "Spent", value: totalSpent },
-    { name: "Remaining", value: Math.max(totalBudget - totalSpent, 0) },
+    { name: totalSpent > totalBudget ? "Over budget" : "Remaining", value: Math.abs(totalBudget - totalSpent) },
   ];
-
-  const categoryExpenseData = categories.map((cat) => ({
-    name: cat.category,
-    value: Number(cat.spent) || 0,
-  })).filter((cat) => cat.value > 0);
+  const categoryData = categories.filter((c) => c.spent > 0).map((c) => ({ name: c.name, value: c.spent }));
 
   return (
-    <div className="flex flex-col md:flex-row gap-8 justify-center items-center w-full py-6">
-      <div className="bg-[#1c1e1f] w-full max-w-md md:max-w-lg mx-0 md:mr-0 rounded-lg p-6 flex flex-col items-center shadow-md border border-gray-700">
-        <h2 className="text-md font-semibold mb-2 text-gray-200">Total Budget vs Expense</h2>
-        <div className="w-full h-80">
+    <div className="grid grid-cols-1 gap-4 px-5 pt-4 lg:grid-cols-2 lg:px-10">
+      <ChartCard title="Budget vs spending">
+        {totalSpent === 0 ? (
+          <Empty />
+        ) : (
           <ResponsiveContainer width="100%" height="100%">
-            <PieChart margin={{ top: 20, right: 50, bottom: 20, left: 50 }}>
-              <Pie
-                data={budgetVsExpenseData}
-                dataKey="value"
-                nameKey="name"
-                cx="50%"
-                cy="50%"
-                outerRadius={120}
-                label={({ name, value }) => `₹${value}`}
-              >
-                {budgetVsExpenseData.map((entry, index) => (
-                  <Cell key={`cell-budget-${index}`} fill={COLORS[index % COLORS.length]} />
-                ))}
+            <PieChart>
+              <Pie data={budgetData} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="80%" paddingAngle={2} stroke="none">
+                <Cell fill={COLORS[0]} />
+                <Cell fill={totalSpent > totalBudget ? "#ef4444" : "#2f3336"} />
               </Pie>
-              <Tooltip formatter={(value) => `₹${value}`} />
+              <Tooltip {...tooltipProps} />
               <Legend />
             </PieChart>
           </ResponsiveContainer>
-        </div>
-      </div>
-      <div className="bg-[#1c1e1f] w-full max-w-md md:max-w-lg mx-0 md:ml-6 rounded-lg p-6 flex flex-col items-center shadow-md border border-gray-700">
-        <h2 className="text-md font-semibold mb-2 text-gray-200">Category-wise Expenses</h2>
-        <div className="w-full h-80 flex items-center justify-center">
-          {categoryExpenseData.length === 0 ? (
-            <p className="text-gray-400 text-sm">No expense data to display</p>
-          ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={categoryExpenseData}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={110}
-                  label={({ value }) => `₹${value}`}
-                >
-                  {categoryExpenseData.map((entry, index) => (
-                    <Cell key={`cell-cat-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
-          )}
-        </div>
-      </div>
+        )}
+      </ChartCard>
+      <ChartCard title="Spending by category">
+        {categoryData.length === 0 ? (
+          <Empty />
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie data={categoryData} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="80%" paddingAngle={2} stroke="none">
+                {categoryData.map((entry, i) => (
+                  <Cell key={entry.name} fill={COLORS[i % COLORS.length]} />
+                ))}
+              </Pie>
+              <Tooltip {...tooltipProps} />
+              <Legend />
+            </PieChart>
+          </ResponsiveContainer>
+        )}
+      </ChartCard>
     </div>
   );
-};
-
-export default PieCharts;
+}

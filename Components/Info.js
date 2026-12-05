@@ -10,7 +10,7 @@ const tips = [
     },
     {
       head: "Customize your categories",
-      p: "Choose icons and colors for each category to make them visually distinct. This helps you quickly identify categories on your dashboard.",
+      p: "Choose an icon for each category so you can spot it at a glance on your dashboard.",
     },
     {
       head: "Monitor budget usage",
@@ -23,8 +23,8 @@ const tips = [
       p: "Add expenses as you make purchases. Enter the amount, date, description, and assign it to a category.",
     },
     {
-      head: "Track recurring expenses",
-      p: "Mark expenses as recurring for regular payments like subscriptions. Set the frequency to weekly, monthly, or annually.",
+      head: "Switch between months",
+      p: "Budgets reset every month automatically. Pick any past month to see what you spent back then.",
     },
     {
       head: "View spending insights",
@@ -34,11 +34,11 @@ const tips = [
   [
     {
       head: "Set up payment reminders",
-      p: "Create reminders for important bills and payments. Add the name, amount, due date, and how often it repeats.",
+      p: "Create reminders for bills and payments with the amount, due date and how often it repeats: weekly, monthly or yearly.",
     },
     {
-      head: "Link reminders to categories",
-      p: "Optionally connect your reminders to budget categories to keep track of recurring expenses within your budget.",
+      head: "Mark bills as paid",
+      p: "One click records the payment as an expense in the right category. Repeating reminders move to their next due date.",
     },
     {
       head: "Stay on top of due dates",
@@ -56,19 +56,20 @@ const Info = () => {
           How It Works
         </div>
         <div className="text-sm text-gray-500">
-          Learn how to use BudgetTracker
+          A quick tour before you set up your budget
         </div>
       </div>
       <div className="w-full">
-        <div className="h-10 items-center justify-center bg-muted p-1 text-muted-foreground grid grid-cols-3 mb-4  bg-[#1e2021] rounded-lg">
+        <div className="mb-4 grid h-10 grid-cols-3 items-center justify-center rounded-lg bg-raised p-1">
           {["Categories", "Expenses", "Reminders"].map((val, ind) => {
             return (
               <button
                 key={ind}
                 onClick={() => setTipNum(ind)}
+                type="button"
                 className={`${
-                  tipNum === ind ? "bg-black" : ""
-                } inline-flex items-center justify-center rounded-lg px-3 py-1.5 text-sm font-medium `}
+                  tipNum === ind ? "bg-black text-white" : "text-zinc-400"
+                } inline-flex items-center justify-center rounded-lg px-3 py-1.5 text-sm font-medium transition`}
               >
                 {val}
               </button>
@@ -88,12 +89,12 @@ const Info = () => {
         >
           {tips[tipNum].map((val, ind) => (
             <div key={ind} className="flex items-start space-x-4">
-              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                <span className="font-medium text-primary">{ind + 1}</span>
+              <div className="w-8 h-8 rounded-full bg-accent/15 flex items-center justify-center flex-shrink-0">
+                <span className="font-medium text-accent">{ind + 1}</span>
               </div>
               <div>
                 <h3 className="font-medium">{val.head}</h3>
-                <p className="text-sm text-muted-foreground mt-1">{val.p}</p>
+                <p className="text-sm text-muted mt-1">{val.p}</p>
               </div>
             </div>
           ))}

@@ -1,33 +1,33 @@
 import { Poppins } from "next/font/google";
-import "./globals.css";
-import Navbar from "@/Components/Navbar";
-import Sidebar from "@/Components/Sidebar";
-import Dock from "@/Components/Dock";
-import LayoutWrapper from "@/Components/LayoutWrapper";
-import { BudgetProvider } from "./context/BudgetContext";
+import { Analytics } from "@vercel/analytics/next";
 import { AuthProvider } from "./context/AuthContext";
-import { Analytics } from "@vercel/analytics/next"
+import "./globals.css";
 
 const poppins = Poppins({
   variable: "--font-poppins",
-  weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
+  weight: ["300", "400", "500", "600", "700"],
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata = {
-  title: "Budget Tracker",
-  description: "lol",
+  title: {
+    default: "Budget Tracker: monthly budgets, expenses and bill reminders",
+    template: "%s · Budget Tracker",
+  },
+  description:
+    "Set a budget for each spending category, log expenses in seconds and never miss a bill. Free personal budget tracker.",
+};
+
+export const viewport = {
+  themeColor: "#121314",
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
-      <body className={`${poppins.variable} antialiased`}>
-        <AuthProvider>
-          <BudgetProvider>
-            {children}
-          </BudgetProvider>
-        </AuthProvider>
+    <html lang="en" data-theme="dark">
+      <body className={`${poppins.variable} font-sans antialiased`}>
+        <AuthProvider>{children}</AuthProvider>
         <Analytics />
       </body>
     </html>

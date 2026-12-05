@@ -1,132 +1,54 @@
-'use client';
-
-import React, { memo, useEffect } from "react";
-import DashboardHeader from "./DashboardHeader";
-import BudgetHeaderDashboard from "./BudgetHeaderDashboard";
-import { useBudget } from "@/app/context/BudgetContext";
-import Image from "next/image";
+"use client";
 import Link from "next/link";
+import { useBudget } from "@/app/context/BudgetContext";
+import { currentMonthLocal, formatMoney, formatMonth, percent } from "@/lib/format";
 
-const TotalBudgetCard = ({Budget }) => {
-  
+function StatCard({ label, value, foot, tone = "default" }) {
+  const toneClass = tone === "danger" ? "text-red-400" : tone === "good" ? "text-emerald-400" : "text-white";
   return (
-    <div className="bg-[#181a1b] p-5 rounded-lg shadow-sm border border-gray-700">
-      <div className="flex justify-between items-start mb-4">
-        <div>
-          <p className="text-gray-300 text-sm mb-2">Total Budget</p>
-          <p className="text-2xl font-semibold font-mono">₹ {Budget}</p>
-        </div>
-        <div className="w-10 h-10 p-2 flex justify-center align-middle bg-[#1e2021] rounded-full">
-          <Image src="/bank.svg" alt="bank-logo" width={24} height={24} />
-        </div>
-      </div>
-      <div className="text-xs text-gray-500">
-        <span className="text-gray-300 font-medium">Let's get Saving!</span>
-      </div>
+    <div className="tile p-4 sm:p-5">
+      <p className="text-sm text-muted">{label}</p>
+      <p className={`mt-2 truncate font-mono text-lg font-semibold sm:text-2xl tabular-nums ${toneClass}`}>{value}</p>
+      <div className="mt-3 text-xs text-zinc-500">{foot}</div>
     </div>
   );
-};
+}
 
+export default function DashboardCards() {
+  const { categories, month } = useBudget();
+  const isCurrent = month === currentMonthLocal();
+  const totalBudget = categories.reduce((s, c) => s + c.budget, 0);
+  const totalSpent = categories.reduce((s, c) => s + c.spent, 0);
+  const remaining = totalBudget - totalSpent;
+  const overBudget = categories.filter((c) => c.spent > c.budget).length;
 
-const TotalExpenseCard = ({Remaining ,Percentage}) => {
-  
   return (
-    <div className="bg-[#181a1b] p-5 rounded-lg shadow-sm border border-gray-700">
-      <div className="flex justify-between items-start mb-4">
-        <div>
-          <p className="text-gray-300 text-sm mb-2">Total Expense</p>
-          <p className="text-2xl font-semibold font-mono">₹ {Remaining}</p>
-        </div>
-        <div className="w-10 h-10 p-2 flex justify-center align-middle bg-[#1e2021] rounded-full">
-          <Image src="/basket.svg" alt="bank-logo" width={24} height={24} />
-        </div>
-      </div>
-      <div className="text-xs text-gray-500">
-        <span className="text-gray-300 font-medium">{Number(Percentage).toFixed(2)}%</span> Of Total Budget
-      </div>
+    <div className="grid grid-cols-2 gap-3 px-5 sm:gap-4 lg:grid-cols-4 lg:px-10">
+      <StatCard label="Total budget" value={formatMoney(totalBudget)} foot="Sum of all category budgets" />
+      <StatCard
+        label={isCurrent ? "Spent this month" : `Spent in ${formatMonth(month, { month: "long" })}`}
+        value={formatMoney(totalSpent)}
+        foot={`${percent(totalSpent, totalBudget).toFixed(1)}% of budget`}
+      />
+      <StatCard
+        label={remaining < 0 ? "Over budget by" : "Remaining"}
+        value={formatMoney(Math.abs(remaining))}
+        tone={remaining < 0 ? "danger" : "good"}
+        foot={remaining < 0 ? "Spending is above your total budget" : `${percent(remaining, totalBudget).toFixed(1)}% left`}
+      />
+      <StatCard
+        label="Categories"
+        value={categories.length}
+        tone={overBudget ? "danger" : "default"}
+        foot={
+          <span className="flex justify-between">
+            <span>{overBudget ? `${overBudget} over budget` : "All within budget"}</span>
+            <Link href="/dashboard/categories" className="text-accent hover:underline">
+              Manage
+            </Link>
+          </span>
+        }
+      />
     </div>
   );
-};
-
-const RemainingBudgetCard = ({Remaining ,Percentage}) => {
-  
-  return (
-    <div className="bg-[#181a1b] p-5 rounded-lg shadow-sm border border-gray-700">
-      <div className="flex justify-between items-start mb-4">
-        <div>
-          <p className="text-gray-300 text-sm mb-2">Remaining Budget</p>
-          <p className="text-2xl font-semibold font-mono">₹ {Remaining}</p>
-        </div>
-        <div className="w-10 h-10 p-2 flex justify-center align-middle bg-[#1e2021] rounded-full">
-          <Image src="/basket.svg" alt="bank-logo" width={24} height={24} />
-        </div>
-      </div>
-      <div className="text-xs text-gray-500">
-        <span className="text-gray-300 font-medium">{Number(Percentage).toFixed(2)}%</span> Of Total Budget
-      </div>
-    </div>
-  );
-};
-
-const NumberOfCategories = ({numberOfCategories}) => {
-  
-  return (
-    <div className="bg-[#181a1b] p-5 rounded-lg shadow-sm border border-gray-700">
-      <div className="flex justify-between items-start mb-4">
-        <div>
-          <p className="text-gray-300 text-sm mb-2">Categories</p>
-          <p className="text-2xl font-semibold font-mono">{numberOfCategories}</p>
-        </div>
-        <div className=" p-2 flex justify-center align-middle bg-[#1e2021] rounded-full">
-          <Image src="/shapes.svg" alt="bank-logo" width={23} height={23} />
-        </div>
-      </div>
-      <Link href="/dashboard/categories">
-        <div className="text-xs text-[#469ff6]">Manage Categories</div>
-      </Link>
-    </div>
-  );
-};
-
-
-const DashboardCards = () => {
-  const {categories} = useBudget();  
-  
-  const calculateTotal = (key) => {
-    return categories.reduce((sum, category) => {
-      const value = Number(category[key]) || 0;
-      return sum + value;
-    }, 0);
-  };
-
-  const totalBudget = Math.floor(calculateTotal('budget'));
-  const totalExpenses = Math.floor(calculateTotal('spent'));
-  const remainingBudget = Math.max(0, totalBudget - totalExpenses);
-  
-  const calculatePercentage = (value, total) => {
-    if (!total) return 0;
-    return Number(((value / total) * 100).toFixed(2));
-  };
-
-  return (
-    <>
-      <DashboardHeader />
-      <div className="px-8 bg-[#1b1d1e] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 lg:px-12 pb-4">
-        <TotalBudgetCard
-          Budget={totalBudget}
-        />
-        <TotalExpenseCard
-          Remaining={totalExpenses}
-          Percentage={calculatePercentage(totalExpenses, totalBudget)}
-        />
-        <RemainingBudgetCard
-          Remaining={remainingBudget}
-          Percentage={calculatePercentage(remainingBudget, totalBudget)}
-        />
-        <NumberOfCategories numberOfCategories={categories.length}/>
-      </div>
-    </>
-  );
-};
-
-export default memo(DashboardCards);
+}

@@ -1,18 +1,21 @@
+"use client";
 import Link from "next/link";
-import React from "react";
+import { useAuth } from "@/app/context/AuthContext";
+import { LogoMark, LogoutIcon } from "./ui/Icons";
 
-const Navbar = () => {
+/** Top bar on small screens (the sidebar is hidden there). */
+export default function Navbar() {
+  const { user, logout } = useAuth();
   return (
-    <div className="navbar bg-[#181a1b] lg:hidden fixed top-0 left-0 w-full z-50">
-      <div className="flex-1">
-        <Link href="./">
-          <p className="text-xl font-bold align-middle px-4 py-0 select-none">
-            Budget Tracker
-          </p>
-        </Link>
-      </div>
-    </div>
+    <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface/95 px-4 py-3 backdrop-blur lg:hidden">
+      <Link href="/dashboard" className="flex items-center gap-2">
+        <LogoMark size={26} />
+        <span className="font-semibold">Budget Tracker</span>
+      </Link>
+      <button onClick={() => logout()} className="btn btn-ghost btn-sm gap-1.5 text-red-400" aria-label="Log out">
+        <LogoutIcon width={18} height={18} />
+        <span className="text-xs">{user?.isDemo ? "Exit demo" : "Log out"}</span>
+      </button>
+    </header>
   );
-};
-
-export default Navbar;
+}
