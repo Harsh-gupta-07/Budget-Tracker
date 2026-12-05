@@ -3,23 +3,54 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint"
+    "dev": "concurrently -k -n web,api -c blue,green \"npm:dev:web\" \"npm:dev:api\"",
+    "dev:web": "next dev",
+    "dev:api": "node --watch --env-file-if-exists=.env server/index.js",
+    "build": "prisma generate && next build",
+    "start": "concurrently -k -n web,api \"npm:start:web\" \"npm:start:api\"",
+    "start:web": "next start",
+    "start:api": "node --env-file-if-exists=.env server/index.js",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:generate": "prisma generate",
+    "postinstall": "prisma generate",
+    "test": "node --test server/test/"
   },
   "dependencies": {
-    "@vercel/analytics": "^1.5.0",
-    "firebase": "^11.10.0",
-    "framer-motion": "^12.12.1",
-    "next": "15.3.8",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "recharts": "^3.1.0"
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "@vercel/analytics": "^2.0.1",
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "framer-motion": "^15.0.1",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "next": "^16.5.0",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4",
-    "daisyui": "^5.0.27",
-    "tailwindcss": "^4"
+    "@tailwindcss/postcss": "^4.3.5",
+    "concurrently": "^10.1.0",
+    "daisyui": "^5.8.3",
+    "prisma": "^7.10.1",
+    "tailwindcss": "^4.3.5"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "overrides": {
+    "effect": "^3.22.6"
+  },
+  "allowScripts": {
+    "prisma": true,
+    "@prisma/engines": true,
+    "@tailwindcss/oxide": true,
+    "sharp": true
   }
 }

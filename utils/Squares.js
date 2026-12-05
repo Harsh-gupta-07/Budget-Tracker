@@ -1,3 +1,4 @@
+"use client";
 import { useRef, useEffect } from "react";
 
 const Squares = ({
@@ -148,7 +149,7 @@ const Squares = ({
   return (
     <canvas
       ref={canvasRef}
-      className="min-w-screen min-h-screen border-none block"
+      className="block h-full w-full border-none"
     ></canvas>
   );
 };
